@@ -52,6 +52,8 @@ export interface SpatialCamera {
 
   readonly updateCamera: (next: Camera | ((previous: Camera) => Camera), motion?: CameraMotion) => void
   readonly startPan: (event: { readonly clientX: number; readonly clientY: number; readonly pointerId: number }) => void
+  /** Whether a pointer is dragging the canvas right now. */
+  readonly isPanning: () => boolean
   readonly subscribeMoveStart: (listener: () => void) => () => void
   readonly subscribeSettle: (listener: () => void) => () => void
 
@@ -329,6 +331,8 @@ export function useSpatialCamera(options: SpatialCameraOptions = {}): SpatialCam
     window.addEventListener('pointercancel', onEnd)
   }, [updateCamera])
 
+  const isPanning = useCallback(() => stopPanRef.current !== null, [])
+
   useEffect(() => () => {
     stopPanRef.current?.()
     if (frameRef.current) window.cancelAnimationFrame(frameRef.current)
@@ -393,7 +397,7 @@ export function useSpatialCamera(options: SpatialCameraOptions = {}): SpatialCam
     camera, viewportSize,
     cameraRef, movingRef, viewportSizeRef, viewportRef, worldRef, gridRef, zoomReadoutRef, zoomRegistry,
     getInsets, syncViewportRect, viewportRect, centerWorldY,
-    updateCamera, startPan, subscribeMoveStart, subscribeSettle,
+    updateCamera, startPan, isPanning, subscribeMoveStart, subscribeSettle,
     panToBox, alignTop, focusTop, focusNearest, ensureVisible, fitBoxes, zoomBy,
     worldStyle, gridStyle,
   }
