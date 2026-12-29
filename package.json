@@ -1,0 +1,71 @@
+{
+  "name": "@miorin/spatial-canvas",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "description": "Pannable, zoomable React canvas engine: camera geometry, gestures, dot grid, and canvas-drawn edges.",
+  "keywords": [
+    "spatial-canvas",
+    "infinite-canvas",
+    "camera",
+    "pan-zoom",
+    "react"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/core/index.d.ts",
+      "default": "./dist/core/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README.zh.md",
+    "DESIGN.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": "^22.18.0 || >=24.11.0"
+  },
+  "peerDependencies": {
+    "react": "^18.3.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mts",
+    "prepare": "npm run build 1>&2",
+    "typecheck": "tsc -p tsconfig.json",
+    "test:unit": "node --test",
+    "test": "npm run build && npm run test:unit",
+    "check": "npm run build && npm run typecheck && npm run test:unit && node scripts/build.mts --check"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@types/react": "19.3.3",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "typescript": "5.7.3"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/miorin-chan/spatial-canvas.git"
+  },
+  "homepage": "https://github.com/miorin-chan/spatial-canvas#readme",
+  "bugs": {
+    "url": "https://github.com/miorin-chan/spatial-canvas/issues"
+  }
+}
