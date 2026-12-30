@@ -6,7 +6,8 @@ import { createPointerGestures } from '../dist/react/pointer-gestures.js'
 
 /** A viewport under fingers. */
 function touchscreen(start: Camera = { x: 0, y: 0, zoom: 1 }, safari = true) {
-  const page = new EventTarget()
+  let dialog: object | null = null
+  const page = Object.assign(new EventTarget(), { closest: () => dialog })
   Object.assign(globalThis, { window: page, getComputedStyle: (el: { style: object }) => el.style, CSS: { supports: () => safari } })
   const selection = { type: 'None', anchorNode: null as object | null }
   const text = Object.assign(new EventTarget(), { getSelection: () => selection, activeElement: null as object | null })
@@ -57,6 +58,8 @@ function touchscreen(start: Camera = { x: 0, y: 0, zoom: 1 }, safari = true) {
     vanish: (id: number) => { present.delete(id) },
     /** From now on everything happens beside the viewport. */
     leave: () => { beside = true },
+    /** From now on everything happens in a dialog that something on the canvas has opened. */
+    openDialog: () => { dialog = {} },
     /** Whether a tap reaches the page: with `mousedown`, which gives a field the focus, and with `click`. */
     click: (detail = 1) => {
       const [pressed, clicked] = ['mousedown', 'click'].map((type) => {
@@ -80,6 +83,14 @@ function touchscreen(start: Camera = { x: 0, y: 0, zoom: 1 }, safari = true) {
     log,
   }
 }
+
+test('fingers in a dialog above the page leave the canvas under it alone', () => {
+  const screen = touchscreen()
+  screen.openDialog()
+  assert.deepEqual([screen.down(1, 0, 0), screen.down(2, 100, 0)], [true, true])
+  screen.move(2, 200, 0)
+  assert.deepEqual([screen.camera(), screen.log], [[0, 0, 1], []])
+})
 
 test('a finger pans from where it has moved a few pixels, and a tap changes nothing', () => {
   const screen = touchscreen()

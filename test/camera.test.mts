@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { useSpatialCamera, type SpatialCamera } from '../dist/react/index.js'
 
 const createPage = () => Object.assign(new EventTarget(), {
-  setTimeout, clearTimeout, requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined,
+  closest: () => null, setTimeout, clearTimeout, requestAnimationFrame: () => 1, cancelAnimationFrame: () => undefined,
 })
 
 test('a drag follows the pointer that started it, and lasts until that pointer is released', () => {
@@ -38,7 +38,7 @@ test('a drag follows the pointer that started it, and lasts until that pointer i
   assert.deepEqual(state(), [false, 30, -10, 1], 'the pointer is no longer followed')
 })
 
-test('two fingers zoom the mounted viewport where it is now, tell the app first, and let go of it on unmount', async () => {
+test('the wheel and two fingers zoom the mounted viewport where it is now, tell the app first, and let go of it on unmount', async () => {
   const page = createPage()
   Object.assign(globalThis, {
     window: Object.assign(page, {
@@ -54,7 +54,7 @@ test('two fingers zoom the mounted viewport where it is now, tell the app first,
   const text = Object.assign(new EventTarget(), { nodeType: 9 })
   let left = 0
   const viewport = Object.assign(new EventTarget(), {
-    ownerDocument: text, contains: () => true, setPointerCapture: () => undefined, getBoundingClientRect: () => ({ left, top: 0 }),
+    ownerDocument: text, contains: (node: unknown) => node !== null, setPointerCapture: () => undefined, getBoundingClientRect: () => ({ left, top: 0 }),
   })
   const pointer = (type: string, pointerId: number, clientX: number) => {
     page.dispatchEvent(Object.assign(new Event(type), {
@@ -69,6 +69,17 @@ test('two fingers zoom the mounted viewport where it is now, tell the app first,
     spatial.viewportRef.current = viewport as unknown as HTMLDivElement
     return null
   })))
+
+  const wheel = (init: object) => {
+    viewport.dispatchEvent(Object.assign(new Event('wheel', { cancelable: true }), { deltaX: 0, deltaMode: 0, clientX: 260, clientY: 0, ...init }))
+  }
+  // The page scrolls under a pointer that rests on the canvas, which people pan and then zoom.
+  left = 60
+  wheel({ deltaY: 40 })
+  wheel({ ctrlKey: true, deltaY: -90 })
+  const { x, zoom } = spatial.cameraRef.current
+  assert.ok(zoom > 1 && Math.abs(x - (200 - 200 * zoom)) < 1e-6, 'what is under the pointer stays there')
+  spatial.updateCamera({ x: 0, y: 0, zoom: 1 })
 
   left = 100
   pointer('pointerdown', 1, 200)

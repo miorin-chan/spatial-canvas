@@ -89,6 +89,11 @@ export function isOnSelectionHandle({ clientX, clientY }: PanStart, page: Docume
   ))
 }
 
+/** Whether something is on the canvas, and not in a dialog that has opened from there and covers the page. */
+export function isOnCanvas(viewport: Element, target: Element): boolean {
+  return viewport.contains(target) && !viewport.contains(target.closest('dialog'))
+}
+
 /** Follows the pointers that drag the canvas, and the fingers that pinch it. */
 export function createPointerGestures(camera: GestureCamera): PointerGestures {
   let gesture: Gesture | null = null
@@ -187,7 +192,7 @@ export function createPointerGestures(camera: GestureCamera): PointerGestures {
       // Some fingers leave without a word, such as those that Safari lets scroll a text field.
       if (touch) fingers.forEach(({ id }) => take(id))
       if (!touch || fingers.length === 0) dragged = false
-      if (!touch || !viewport.contains(event.target as Node)) return
+      if (!touch || !isOnCanvas(viewport, event.target as Element)) return
       fingers = [...fingers, contactOf(event)]
       listen()
       if (fingers.length < 2) return

@@ -348,6 +348,8 @@ export function useSpatialCamera(options: SpatialCameraOptions = {}): SpatialCam
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey || event.metaKey) {
         event.preventDefault()
+        // The page may have moved the canvas since the pointer came to it. Once per zoom is enough.
+        if (motionRef.current !== 'zoom') syncViewportRect()
         const rect = viewportRect()
         if (!rect) return
         const factor = wheelZoomFactor(event.deltaY, event.deltaMode)
@@ -364,7 +366,7 @@ export function useSpatialCamera(options: SpatialCameraOptions = {}): SpatialCam
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [updateCamera, viewportRect])
+  }, [syncViewportRect, updateCamera, viewportRect])
 
   const worldStyle = useCallback((): CSSProperties => ({
     transform: worldTransform(cameraRef.current, movingRef.current),
