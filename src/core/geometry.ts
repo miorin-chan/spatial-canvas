@@ -170,6 +170,20 @@ export function zoomAtPoint(
   }
 }
 
+/** Zooms and pans so that what lay under two fingers follows them. The canvas does not turn with them. */
+export function pinchCamera(
+  camera: Camera,
+  from: readonly [Point, Point],
+  to: readonly [Point, Point],
+  rect: { readonly left: number; readonly top: number },
+): Camera {
+  const reach = ([a, b]: readonly [Point, Point]) => Math.hypot(b.x - a.x, b.y - a.y)
+  const middle = ([a, b]: readonly [Point, Point]): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
+  const [start, end] = [middle(from), middle(to)]
+  const zoomed = zoomAtPoint(camera, reach(to) / Math.max(1, reach(from)), start.x, start.y, rect)
+  return { ...zoomed, x: zoomed.x + end.x - start.x, y: zoomed.y + end.y - start.y }
+}
+
 export function fitBoundsCamera(
   boxes: readonly Box[],
   viewportWidth: number,

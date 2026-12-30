@@ -5,6 +5,7 @@ import {
   gridStepForZoom, snapToDevicePixel, viewportCenterWorldY, wheelZoomFactor, zoomAtPoint,
   type Box, type Camera, type ViewportInsets,
 } from '../core/geometry.js'
+import { createPointerGestures, type PanStart } from './pointer-gestures.js'
 import { createZoomScaleRegistry, type ZoomScaleRegistry } from './zoom-registry.js'
 
 /** `interactive` moves follow a pointer or wheel and settle on their own; `immediate` moves commit at once. */
@@ -28,6 +29,8 @@ export interface SpatialCameraOptions {
   readonly onFrame?: (camera: Camera) => void
   /** Returns true when the element under the pointer should scroll itself instead of panning the canvas. */
   readonly keepsWheel?: (event: WheelEvent) => boolean
+  /** Runs when a second finger starts to pinch the canvas, wherever the two are. Drop a drag of your own here. */
+  readonly onPinchStart?: () => void
 }
 
 export interface SpatialCamera {
@@ -51,8 +54,9 @@ export interface SpatialCamera {
   readonly centerWorldY: () => number | undefined
 
   readonly updateCamera: (next: Camera | ((previous: Camera) => Camera), motion?: CameraMotion) => void
-  readonly startPan: (event: { readonly clientX: number; readonly clientY: number; readonly pointerId: number }) => void
-  /** Whether a pointer is dragging the canvas right now. */
+  /** Pans with the pointer. A finger scrolls what overflows inside `scrollable` instead, where that is possible. */
+  readonly startPan: (event: PanStart, scrollable?: Element | null) => void
+  /** Whether a pointer holds the canvas right now, also when it is a finger that rests on it or scrolls something in it. */
   readonly isPanning: () => boolean
   readonly subscribeMoveStart: (listener: () => void) => () => void
   readonly subscribeSettle: (listener: () => void) => () => void
@@ -119,7 +123,6 @@ export function useSpatialCamera(options: SpatialCameraOptions = {}): SpatialCam
   const settleTimerRef = useRef<number | undefined>(undefined)
   const lastCommitRef = useRef(0)
   const rectRef = useRef<ViewportRect | null>(null)
-  const stopPanRef = useRef<(() => void) | null>(null)
   const zoomRegistry = useMemo(() => createZoomScaleRegistry(camera.zoom), [])
 
   const moveStartListenersRef = useRef(new Set<() => void>())
@@ -300,41 +303,20 @@ export function useSpatialCamera(options: SpatialCameraOptions = {}): SpatialCam
     )
   }, [updateCamera, viewportRect])
 
-  const startPan = useCallback((
-    event: { readonly clientX: number; readonly clientY: number; readonly pointerId: number },
-  ) => {
-    stopPanRef.current?.()
-    const origin = cameraRef.current
-    const { clientX, clientY, pointerId } = event
-    const onMove = (move: PointerEvent) => {
-      if (move.pointerId !== pointerId) return
-      updateCamera((previous) => ({
-        ...previous,
-        x: origin.x + move.clientX - clientX,
-        y: origin.y + move.clientY - clientY,
-      }), 'interactive')
-    }
-    const stop = () => {
-      stopPanRef.current = null
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onEnd)
-      window.removeEventListener('pointercancel', onEnd)
-    }
-    const onEnd = (end: PointerEvent) => {
-      if (end.pointerId !== pointerId) return
-      stop()
-      updateCamera(cameraRef.current, 'immediate')
-    }
-    stopPanRef.current = stop
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onEnd)
-    window.addEventListener('pointercancel', onEnd)
-  }, [updateCamera])
+  const gestures = useMemo(() => createPointerGestures({
+    current: () => cameraRef.current,
+    viewportRect,
+    move: (next) => updateCamera(next, 'interactive'),
+    settle: () => updateCamera(cameraRef.current, 'immediate'),
+    pinchStart: () => {
+      syncViewportRect()
+      optionsRef.current.onPinchStart?.()
+    },
+  }), [syncViewportRect, updateCamera, viewportRect])
 
-  const isPanning = useCallback(() => stopPanRef.current !== null, [])
+  useEffect(() => (viewportRef.current ? gestures.watchFingers(viewportRef.current) : undefined), [gestures])
 
   useEffect(() => () => {
-    stopPanRef.current?.()
     if (frameRef.current) window.cancelAnimationFrame(frameRef.current)
     frameRef.current = 0
     window.clearTimeout(settleTimerRef.current)
@@ -397,7 +379,7 @@ export function useSpatialCamera(options: SpatialCameraOptions = {}): SpatialCam
     camera, viewportSize,
     cameraRef, movingRef, viewportSizeRef, viewportRef, worldRef, gridRef, zoomReadoutRef, zoomRegistry,
     getInsets, syncViewportRect, viewportRect, centerWorldY,
-    updateCamera, startPan, isPanning, subscribeMoveStart, subscribeSettle,
+    updateCamera, startPan: gestures.startPan, isPanning: gestures.isActive, subscribeMoveStart, subscribeSettle,
     panToBox, alignTop, focusTop, focusNearest, ensureVisible, fitBoxes, zoomBy,
     worldStyle, gridStyle,
   }

@@ -3,8 +3,8 @@ import test from 'node:test'
 
 import {
   boxIntersectsRect, boxVisibleInViewport, clampZoom, cubicEdgeGeometry, cubicEdgePath, fitBoundsCamera, focusNearestCamera,
-  focusTopReadableCamera, focusWorldPoint, gridStepForZoom, screenToWorld, snapToDevicePixel, viewportCenterWorldY,
-  visibleWorldRect, wheelZoomFactor, zoomAtPoint,
+  focusTopReadableCamera, focusWorldPoint, gridStepForZoom, pinchCamera, screenToWorld, snapToDevicePixel,
+  viewportCenterWorldY, visibleWorldRect, wheelZoomFactor, zoomAtPoint, type Point,
 } from '../src/core/geometry.ts'
 
 test('zoom stays in range and keeps the world point under the cursor in place', () => {
@@ -19,6 +19,22 @@ test('zoom stays in range and keeps the world point under the cursor in place', 
   const zoomed = zoomAtPoint(camera, 0.5, 300, 190, rect)
   assert.equal(zoomed.zoom, 1)
   assert.deepEqual(screenToWorld(300, 190, rect, zoomed), before)
+})
+
+test('what lies under two fingers follows them, and past the zoom limit only their middle does', () => {
+  const rect = { left: 100, top: 50 }
+  const camera = { x: 40, y: 20, zoom: 1 }
+  const [a, b]: readonly [Point, Point] = [{ x: 200, y: 200 }, { x: 300, y: 240 }]
+
+  const [c, d]: readonly [Point, Point] = [{ x: 170, y: 240 }, { x: 370, y: 320 }]
+  const spread = pinchCamera(camera, [a, b], [c, d], rect)
+  assert.equal(spread.zoom, 2)
+  assert.deepEqual(screenToWorld(c.x, c.y, rect, spread), screenToWorld(a.x, a.y, rect, camera))
+  assert.deepEqual(screenToWorld(d.x, d.y, rect, spread), screenToWorld(b.x, b.y, rect, camera))
+
+  const widest = pinchCamera(camera, [a, b], [{ x: 0, y: 120 }, { x: 500, y: 320 }], rect)
+  assert.equal(widest.zoom, 2.5)
+  assert.deepEqual(screenToWorld(250, 220, rect, widest), screenToWorld(250, 220, rect, camera))
 })
 
 test('a wheel event zooms in for negative deltas, and a coarse wheel notch is clamped', () => {

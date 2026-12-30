@@ -46,6 +46,20 @@ The `world` element needs `position: absolute; transform-origin: 0 0`.
 A wheel pans, Ctrl or ⌘ with the wheel zooms at the pointer,
 and `keepsWheel` lets a scrollable element inside a card keep the event.
 
+Fingers need some CSS first, because a browser scrolls, zooms, and selects with them by itself.
+Set `touch-action: none` on the viewport and on every scroll container inside it,
+since each of those gives fingers back to the browser.
+Set `user-select: none` with its `-webkit-` twin on the viewport, or a resting finger selects text in Safari,
+and set both back to `text` wherever people should be able to select something.
+
+Then call `startPan` for every `pointerdown` of a finger, except where your app has something else to drag.
+A finger pans only after it has moved a few pixels, so taps still click and a long press still selects text.
+The second argument of `startPan` names an element whose overflow a finger scrolls instead,
+if something in it can still move that way when the drag begins.
+Two fingers pinch by themselves wherever they land on the viewport,
+and your handlers never see the second one come down, so it cannot start another drag.
+`onPinchStart` tells you when they begin, and is the place to drop the drag of the first one.
+
 ## Exports
 
 - `@miorin/spatial-canvas`: `Box`, `Camera`, and pure functions that convert coordinates,
@@ -53,6 +67,10 @@ and `keepsWheel` lets a scrollable element inside a card keep the event.
   No DOM and no React.
 - `@miorin/spatial-canvas/react`: `useSpatialCamera`, `EdgesLayer`, and the counter-scale helpers `ZoomRegistryContext`
   and `useCounterScaleRef`, which set `--canvas-zoom` on registered elements.
+  `PanStart` is the type of the press that `startPan` takes.
+  Two more help with drags of your own: `TOUCH_SLOP` is how many pixels a finger may drift before it drags,
+  and `isOnSelectionHandle` tells whether a finger has landed on an end of the selected text.
+  Safari moves that end by itself but reports the finger as well, so nothing else should start to move with it.
 
 ## Verify
 
