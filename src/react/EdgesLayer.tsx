@@ -17,7 +17,7 @@ export interface EdgesLayerProps {
   readonly viewportHeight: number
   readonly cameraRef: RefObject<Camera>
   readonly drawRef?: RefObject<DrawEdges | null>
-  /** The element's `color` paints ordinary edges, and its `border-color` paints active ones. */
+  /** The element's `color` paints ordinary edges, and its `border-color` paints active ones, also after either changes. */
   readonly className?: string
 }
 
@@ -87,16 +87,6 @@ export const EdgesLayer = memo(function EdgesLayer({
   const latestRef = useRef({ edges, committedEdges, viewportWidth, viewportHeight })
   latestRef.current = { edges, committedEdges, viewportWidth, viewportHeight }
 
-  const refreshColors = useCallback(() => {
-    const canvas = canvasRef.current
-    if (!canvas || typeof getComputedStyle !== 'function') return
-    const style = getComputedStyle(canvas)
-    colorsRef.current = {
-      normal: style.color || DEFAULT_EDGE_COLORS.normal,
-      active: style.borderTopColor || DEFAULT_EDGE_COLORS.active,
-    }
-  }, [])
-
   const draw = useCallback<DrawEdges>((camera = cameraRef.current, overrides) => {
     const canvas = canvasRef.current
     const { edges: listEdges, committedEdges: committed, viewportWidth: width, viewportHeight: height } = latestRef.current
@@ -131,11 +121,19 @@ export const EdgesLayer = memo(function EdgesLayer({
     }
   }, [draw, drawRef])
 
-  useEffect(() => {
-    const repaint = () => {
-      refreshColors()
-      draw()
+  const repaint = useCallback(() => {
+    const canvas = canvasRef.current
+    if (!canvas || typeof getComputedStyle !== 'function') return
+    const style = getComputedStyle(canvas)
+    colorsRef.current = {
+      normal: style.color || DEFAULT_EDGE_COLORS.normal,
+      active: style.borderTopColor || DEFAULT_EDGE_COLORS.active,
     }
+    draw()
+  }, [draw])
+
+  // A page that turns off all transitions still shows most changes of its theme here.
+  useEffect(() => {
     repaint()
     const root = canvasRef.current?.ownerDocument?.documentElement
     const observer = root && typeof MutationObserver !== 'undefined' ? new MutationObserver(repaint) : null
@@ -146,11 +144,12 @@ export const EdgesLayer = memo(function EdgesLayer({
       observer?.disconnect()
       media?.removeEventListener?.('change', repaint)
     }
-  }, [refreshColors, draw])
+  }, [repaint])
 
   useLayoutEffect(() => {
     draw()
   }, [committedEdges, viewportWidth, viewportHeight, draw])
 
-  return <canvas ref={canvasRef} className={className} aria-hidden="true" />
+  // Whatever changes the colors, wherever on the page, a transition ends once they have changed.
+  return <canvas ref={canvasRef} className={className} style={{ transition: 'color 1ms, border-color 1ms' }} onTransitionEnd={repaint} aria-hidden="true" />
 })
