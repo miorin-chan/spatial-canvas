@@ -1,6 +1,6 @@
 {
   "name": "@miorin/spatial-canvas",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "MIT",
   "type": "module",
   "description": "Pannable, zoomable React canvas engine: camera geometry, gestures, dot grid, and canvas-drawn edges.",
