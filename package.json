@@ -45,7 +45,7 @@
     "build": "node scripts/build.mts",
     "prepare": "pnpm run build 1>&2",
     "typecheck": "tsc -p tsconfig.json",
-    "test:unit": "node --test",
+    "test:unit": "ulimit -t 60 && ulimit -f 131072 && node --test --test-timeout=60000 --test-force-exit",
     "test": "pnpm run build && pnpm run test:unit",
     "check": "pnpm run build && pnpm run typecheck && pnpm run test:unit && node scripts/build.mts --check"
   },
