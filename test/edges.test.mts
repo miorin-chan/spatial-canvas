@@ -24,14 +24,20 @@ test('lines take new colors once a transition has shown them, wherever on the pa
   const edges = [{ id: 'a', state: 'normal', geometry }, { id: 'b', state: 'active', geometry }] as const
   const container = element('DIV')
   const root = createRoot(container as unknown as Element)
-  await act(() => root.render(createElement(EdgesLayer, {
-    edges: () => edges, viewportWidth: 100, viewportHeight: 100, cameraRef: { current: { x: 0, y: 0, zoom: 1 } },
-  })))
+  const cameraRef = { current: { x: 0, y: 0, zoom: 1 } }
+  const listed = () => edges
+  const show = (size: number) => act(() => root.render(createElement(EdgesLayer, { edges: listed, viewportWidth: size, viewportHeight: size, cameraRef })))
+  await show(100)
   assert.deepEqual(strokes.slice(-2), ['black', 'blue'])
   assert.match(layer.style['transition']!, /^color \S+, border-color \S+$/, 'without one nobody hears of the new colors')
 
   Object.assign(theme, { color: 'white', borderTopColor: 'yellow' })
   await act(() => { container.dispatchEvent(Object.defineProperty(new Event('transitionend'), 'target', { value: layer })) })
   assert.deepEqual(strokes.slice(-2), ['white', 'yellow'])
+
+  await show(0)
+  Object.assign(theme, { color: 'green', borderTopColor: 'red' })
+  await show(100)
+  assert.deepEqual(strokes.slice(-2), ['green', 'red'], 'nothing is in transition while the canvas is hidden')
   await act(() => root.unmount())
 })

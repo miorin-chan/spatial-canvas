@@ -148,7 +148,12 @@ export const EdgesLayer = memo(function EdgesLayer({
 
   useLayoutEffect(() => {
     draw()
-  }, [committedEdges, viewportWidth, viewportHeight, draw])
+  }, [committedEdges, draw])
+
+  // Nothing is in transition on a hidden canvas. Whatever has changed there shows as soon as it has a size again.
+  useLayoutEffect(() => {
+    repaint()
+  }, [viewportWidth, viewportHeight, repaint])
 
   // Whatever changes the colors, wherever on the page, a transition ends once they have changed.
   return <canvas ref={canvasRef} className={className} style={{ transition: 'color 1ms, border-color 1ms' }} onTransitionEnd={repaint} aria-hidden="true" />
