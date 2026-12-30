@@ -68,7 +68,8 @@ and your handlers never see the second one come down, so it cannot start another
 - `@miorin/spatial-canvas/react`: `useSpatialCamera`, `EdgesLayer`, and the counter-scale helpers `ZoomRegistryContext`
   and `useCounterScaleRef`, which set `--canvas-zoom` on registered elements.
   `PanStart` is the type of the press that `startPan` takes.
-  Two more help with drags of your own: `TOUCH_SLOP` is how many pixels a finger may drift before it drags,
+  Three more help with drags of your own: `TOUCH_SLOP` is how many pixels a finger may drift before it drags,
+  `isOnCanvas` tells the canvas from a dialog that has opened there and covers the page,
   and `isOnSelectionHandle` tells whether a finger has landed on an end of the selected text.
   Safari moves that end by itself but reports the finger as well, so nothing else should start to move with it.
 

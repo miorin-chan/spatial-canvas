@@ -30,8 +30,8 @@
 - `@miorin/spatial-canvas/react`：`useSpatialCamera`、`EdgesLayer`，
   以及反向缩放工具 `ZoomRegistryContext` 与 `useCounterScaleRef`（在登记的元素上设置 `--canvas-zoom`）。
   `PanStart` 是 `startPan` 所接收的按下事件的类型。
-  另有两项供使用方自己的拖动使用：`TOUCH_SLOP` 是手指开始拖动前允许移动的像素数，
-  `isOnSelectionHandle` 判断手指是否落在选区两端。
+  另有三项供使用方自己的拖动使用：`TOUCH_SLOP` 是手指开始拖动前允许移动的像素数，
+  `isOnCanvas` 区分画布与从画布上打开、盖住页面的对话框，`isOnSelectionHandle` 判断手指是否落在选区两端。
   Safari 会自己移动选区的这一端，同时仍向页面报告这根手指，因此这时不应再拖动其他东西。
 
 ## 校验
