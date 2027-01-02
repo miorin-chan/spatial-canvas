@@ -17,6 +17,6 @@ Package-specific rules for `@miorin/spatial-canvas`, supplementing the enclosing
 
 ## Verification
 
-- Run `npm run check` and `npm pack --dry-run`.
+- Run `pnpm run check` and `pnpm pack --dry-run`.
 - After changing `src/react`, compare a consumer in a real browser before and after,
   including states recorded while a gesture is still moving.

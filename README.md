@@ -76,5 +76,5 @@ and your handlers never see the second one come down, so it cannot start another
 ## Verify
 
 ```sh
-npm run check
+pnpm run check
 ```

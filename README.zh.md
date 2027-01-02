@@ -37,5 +37,5 @@
 ## 校验
 
 ```sh
-npm run check
+pnpm run check
 ```
